@@ -1,0 +1,437 @@
+[
+    {
+        "question": "Your company decides to use OCI DNS servers for the mycompany.com domain. You create a public zone in OCI DNS, copy the existing records, and add a record for a new app. The zone publishes without errors, but testing the name returns \"host not found\". What could be the reason?",
+        "correct_answer": "Along with the zone creation on OCI DNS, the registrar should point to OCI DNS name servers.",
+        "explanation": "Crear la zona en OCI no basta; el registrar del dominio (donde está registrado mycompany.com) debe actualizar los name servers para que apunten a los servidores de OCI DNS. Mientras el registro siga apuntando al DNS de terceros, las consultas públicas nunca llegarán a la zona en OCI."
+    },
+    {
+        "question": "Your company's on premises environment is connected to OCI using FastConnect private peering. You have a DNS server running in your on premises Active Directory, and you want OCI resources to be able to query names directly on that server. How do you achieve this?",
+        "correct_answer": "On the OCI DNS resolver, create a listening endpoint and a rule with a condition matching the VCN CIDR, and forward queries to the on premises Active Directory DNS server.",
+        "explanation": "Con el OCI DNS resolver, puedes crear un listening endpoint dentro del VCN y reglas de forwarding que, según el origen o el dominio consultado, reenvíen las peticiones al DNS de Active Directory on prem mediante FastConnect. La opción de cambiar solo el \"search domain\" en DHCP no dirige el tráfico al servidor AD; necesitas el resolver con reglas."
+    },
+    {
+        "question": "A service XYZ is scheduled for decommissioning. It is served by five instances hosted in a private subnet. The VCN also has a public subnet. You must check for important data on these private subnet instances and back it up before decommissioning. Which three methods can you use to access these instances?",
+        "correct_answer": "Use an on premises machine connected via VPN to reach the private subnet.\nUse the OCI Bastion service to connect to the private instances.\nUse a compute instance in the public subnet with Internet access as a jump host to the private subnet.",
+        "explanation": "Las instancias en subred privada no tienen IP pública; se accede por:\nVPN o FastConnect desde on prem hacia la VCN.\nOCI Bastion, que crea sesiones gestionadas hacia instancias privadas.\nUn bastion/jump host en una subred pública que tenga rutas a la subred privada y permita SSH/administración interna.\n\"Cloud Shell ephemeral network\" o \"personal machine using PuTTY\" sin VPN/Bastion no garantizan conectividad a la subred privada."
+    },
+    {
+        "question": "You are presenting a multicloud solution to an OCI customer who wants to mirror their Microsoft Azure environment on OCI. They know there are multiple ways to achieve this, including a dedicated OCI–Azure Interconnect and a traditional IPSec VPN solution. During your presentation, which two statements would you use to describe the OCI and Azure Interconnect?",
+        "correct_answer": "It is likely to provide lower latency.\nIt is likely to provide less packet loss.",
+        "explanation": "El OCI–Azure Interconnect es un enlace físico dedicado entre las redes de ambos proveedores, similar a FastConnect + ExpressRoute, y normalmente ofrece:\nMenor latencia que una VPN IPSec sobre Internet.\nMenor pérdida de paquetes y mayor rendimiento.\nNo siempre garantiza menor coste ni necesariamente más disponibilidad que todas las alternativas, por eso esas opciones no se marcan como absolutas."
+    },
+    {
+        "question": "A consulting company has completed migration from Azure to OCI and no longer requires the OCI FastConnect circuit to Azure. From the Azure side, you delete the resource group, but the Azure ExpressRoute circuit remains and cannot be removed. What could be the reason?",
+        "correct_answer": "You must first remove the Azure ExpressRoute partner service key from the Oracle FastConnect circuit; only then can you delete the ExpressRoute virtual circuit in Azure.",
+        "explanation": "Cuando se usa partner interconnect entre ExpressRoute y FastConnect, el circuito ExpressRoute queda asociado a un service key/OCID. Mientras FastConnect mantenga ese emparejamiento activo, Azure no permite borrar el circuito. Hay que desvincular/borrar el FastConnect o el service key primero."
+    },
+    {
+        "question": "Your organization has a public facing load balancer with a web server backend. You want to mirror all HTTP traffic in both directions using OCI Virtual Test Access Point (VTAP) for analysis. In which three ways can you configure VTAP?",
+        "correct_answer": "Configure the VTAP source as the Network Load Balancer, and the VTAP destination as a load balancer listening on UDP port 4789.\nConfigure the VTAP source as the backend web server (or its subnet/VNIC), and the VTAP destination as a Network Load Balancer listening on UDP port 4789.\nUse a capture filter with destination port 80 to limit to HTTP traffic.",
+        "explanation": "En OCI, el VTAP target debe ser un Network Load Balancer con listener UDP 4789 (para VXLAN). La fuente puede ser: un Load Balancer, una VNIC, una subred o una instancia. Se recomienda usar Capture Filters para reducir volumen (ej. puerto 80)."
+    },
+    {
+        "question": "You are setting up a VTAP capture filter to monitor traffic from source range 10.20.30.0/24 while excluding a single IP address 10.20.30.5. Which sequence of rules should you define in the capture filter?",
+        "correct_answer": "Source CIDR 10.20.30.5/32, Exclude\nSource CIDR 10.20.30.0/24, Include",
+        "explanation": "Los filtros de VTAP se procesan en orden y la semántica típica es: la primera regla que coincide decide. Para \"incluir toda la /24 excepto 10.20.30.5\" debes:\nPrimero excluir la IP /32.\nLuego incluir el rango /24.\nAsí, el host 10.20.30.5 queda fuera, pero el resto de hosts del /24 se capturan."
+    },
+    {
+        "question": "You decided to move your workload from another Cloud Service Provider (CSP) to OCI. DNS is already delegated to OCI and points to the app hosted on the other CSP. What is a good strategy for moving the service to OCI without service interruption and minimizing impact on user experience?",
+        "correct_answer": "Leverage the OCI Traffic Management Steering Load Balancing policy, redirecting small amounts of traffic to OCI while monitoring the application and user experience, and then increasing the amount until migration is complete.",
+        "explanation": "Con Traffic Management Steering puedes hacer gradual traffic shift (weighted steering) entre backends en distintos orígenes (CSP antiguo y OCI), probando primero con poco tráfico y aumentando según los resultados, sin corte global."
+    },
+    {
+        "question": "A customer runs critical apps on Azure and will move databases to OCI Ashburn. You need a valid suggestion for PoC efforts regarding latency between app and DB.",
+        "correct_answer": "Obtain the latency between OCI and Azure from OCI official documentation as an estimate, but also measure the latency in their environment at least between the application and its databases. Make sure the application can perform when the production environment is implemented with that latency.",
+        "explanation": "La latencia en docs solo es una referencia. Lo correcto es medir latencia real end to end en el entorno del cliente (app en Azure ↔ DB en OCI) para validar que la aplicación funciona con ese RTT antes de ir a producción."
+    },
+    {
+        "question": "You architect connectivity for a startup with two different tenancies (West Coast and East Coast, San Jose and Ashburn). Each region has five VCNs. They plan to use DRGs to connect VCNs. Which two statements are true about the proper architecture?",
+        "correct_answer": "To have a proper architecture, you will need a DRG in each region. The two DRGs can connect to each other using their RPCs. The VCNs on each side can be in different tenancies.",
+        "explanation": "Para conectar VCNs entre regiones y tenancies distintos, Oracle recomienda un DRG por región y conectarlos con Remote Peering Connection (RPC); los VCN de cada lado pueden estar en tenancies distintos mientras se configuren las políticas IAM adecuadas."
+    },
+    {
+        "question": "A customer wants all VCN Internet bound traffic to be sent on premises via FastConnect, and from on premises to the Internet. In which two ways can you achieve this?",
+        "correct_answer": "Create a default route with the DRG as the next hop in the route tables associated with the VCN's subnets.\nAsk the customer to send a default route via BGP and import it in the DRG VCN attachments route table.",
+        "explanation": "Para sacar Internet por on prem:\nEn las subnets de la VCN, la ruta por defecto (0.0.0.0/0) debe apuntar al DRG.\nEn el DRG, se importa una ruta por defecto aprendida por BGP desde el CPE/on prem, que a su vez sale a Internet localmente."
+    },
+    {
+        "question": "As a senior Network Cloud Engineer designing a split workload using OCI–Azure Interconnect, the CISO asks about confidentiality of data between the providers. Which statement is true about the connection?",
+        "correct_answer": "The connection between OCI and Microsoft Azure offers no native encryption by default. However, the customer can implement their own encryption strategy between their workloads (for example, TLS or VPN, or MACsec where supported).",
+        "explanation": "El enlace OCI–Azure es una conexión privada L2/L3, pero no cifra el tráfico de forma predeterminada; la confidencialidad debe lograrse con cifrado adicional, como TLS, túneles VPN o activando MACsec si el tipo de FastConnect/ExpressRoute lo soporta. En el examen, la opción que dice que \"no ofrece cifrado nativo\" refleja este comportamiento por defecto."
+    },
+    {
+        "question": "You deployed a payroll web app on a public subnet. Employees on the internal network can access both public and private pages; external users can only access public pages. The FQDN is my.webapp.com; internal pages use my.webapp.com/internal. In Network Firewall you have URL lists: Main-URL for my.webapp.com and Internal-URL for my.webapp.com/internal. Which Network Firewall policy rules will allow the intended traffic?",
+        "correct_answer": "The option that allows Main-URL from any source, denies Internal-URL from any source, and then explicitly allows Internal-URL from the internal subnet.\nRule1: Source: Any, Destination: WebApp Subnet, Application: port 80, URL list: Main-URL, Action: Allow\nRule2: Source: Any, Destination: WebApp Subnet, Application: port 80, URL list: Internal-URL, Action: Drop\nRule3: Source: Internal Subnet, Destination: WebApp Subnet, Application: port 80, URL list: Internal-URL, Action: Allow",
+        "explanation": "Se busca:\nPermitir páginas públicas a todos.\nBloquear páginas internas a externos pero permitirlas a la red interna.\nPor eso se combina una regla Allow Main-URL from Any, Deny Internal-URL from Any, y una regla más específica Allow Internal-URL from Internal Subnet."
+    },
+    {
+        "question": "You deployed VMs in a private subnet and want them to get patches/updates from Oracle YUM repositories in Phoenix while preventing outbound data exfiltration. There is a Network Firewall and a Service Gateway to Oracle YUM. What is the correct way to configure the network so private subnet VMs can patch while minimizing exfiltration risk?",
+        "correct_answer": "Configure a route rule for the private subnet with destination CIDR = Oracle YUM repository prefixes and next hop = the Network Firewall; then configure a route rule for the firewall subnet with destination CIDR = Oracle YUM repo and next hop = Service Gateway (not Internet/NAT).",
+        "explanation": "La VM privada debe salir hacia YUM a través del firewall y luego el Service Gateway, nunca directo a Internet. Así puedes restringir por FQDN/IPS en el firewall para que solo salgan solicitudes a yum-*.oracle.com y bloquear otros destinos."
+    },
+    {
+        "question": "Bringing an IPv6 prefix to OCI involves several validation steps. Which step is NOT part of this process?",
+        "correct_answer": "Obtain a Verification Token. OCI will issue the token.",
+        "explanation": "Para importar un prefijo IPv6 se siguen pasos con el RIR (ROA, ASN, etc.) y una solicitud de import en OCI, pero no se usa el mecanismo de \"verification token\" (ese se usa al traer prefijos IPv4 públicos)."
+    },
+    {
+        "question": "Which statement is true about Oracle Cloud Infrastructure (OCI) private endpoints?",
+        "correct_answer": "Destination service IP address is a private IP address within the customer subnet.",
+        "explanation": "Un private endpoint expone un IP privado dentro de tu propia subnet para acceder a un servicio gestionado (por ejemplo, Autonomous DB) sin salir de la red privada. El tráfico entra al servicio desde esa IP privada \"anclada\" en tu VCN."
+    },
+    {
+        "question": "You help the DB team provide access to six Autonomous Databases in the same VCN, comparing Service Gateways vs Private Endpoints. Which statement is true about differences between the two methods?",
+        "correct_answer": "To route traffic from within the VCN to the databases, in both cases you need to configure routes in your routing tables. For service gateways, the route points to the gateway; for private endpoints, the route points directly to the private endpoint.",
+        "explanation": "Tanto con Service Gateway como con Private Endpoints necesitas rutas:\nCon Service Gateway, el destino son \"All services in Oracle Services Network\".\nCon Private Endpoint, el next hop es la propia IP privada/endpoint.\nLa diferencia principal es el modelo de direccionamiento, no que uno requiera rutas y el otro no."
+    },
+    {
+        "question": "A service provides a unique, isolated endpoint for your tenancy and prevents interference from other customers. It ensures you have a separate access point to your Object Storage buckets and tenant isolation. Identify the service.",
+        "correct_answer": "Object Storage Dedicated Endpoint.",
+        "explanation": "Un Object Storage Dedicated Endpoint proporciona un hostname exclusivo por tenancy para acceder a Object Storage, separado del endpoint compartido global, lo que asegura aislamiento entre tenants y un punto de acceso dedicado para tu entorno, aunque siga siendo accesible por Internet. No se trata de un endpoint privado dentro de un VCN, sino de un endpoint público dedicado."
+    },
+    {
+        "question": "You plan to use OCI FastConnect in San Jose with multiple VCNs. Which statement is NOT true about FastConnect links?",
+        "correct_answer": "For private virtual circuits, you can advertise up to 100 IPv4 prefixes. When the maximum is reached, the BGP session will reset.",
+        "explanation": "OCI FastConnect permite hasta 200 prefijos en muchos casos modernos (y no \"se resetea\" al llegar, solo ignora o marca exceso según políticas), por lo que el límite de 100 y reset es incorrecto; las demás frases reflejan capacidades reales: MTU 9000, MD5 opcional, timers BGP configurables."
+    },
+    {
+        "question": "After deploying four FastConnect links (1 Gbps each) in a single cross connect Link Aggregation Group (LAG), which two statements are true about the metrics ConnectionState and PacketsError?",
+        "correct_answer": "For a cross connect group (LAG), the value of the PacketsError metric is the sum across all cross connects in the group. This is used to measure the overall health and performance of the LAG.\nConnectionState shows the overall operational state of the cross connects participating in the LAG. As long as at least one of the four links is up, this value is up (1). It goes to 0 only when all links in the LAG are down.",
+        "explanation": "PacketsError se calcula como la suma de errores de todos los cross connects del LAG, para evaluar la salud global del grupo.\nConnectionState refleja si el LAG está operativo: es 1 mientras al menos un enlace esté UP, y solo pasa a 0 cuando todos los enlaces están DOWN, de modo que un LAG degradado (con menos enlaces) sigue considerándose disponible."
+    },
+    {
+        "question": "You organization uses OCI Zero Trust Packet Routing (ZPR) with security attributes: \"Confidential\" for data storage systems and \"Authorized\" for trusted application servers. You wrote a ZPR policy so only resources with the \"Authorized\" attribute can access resources labeled \"Confidential.\" Which action should you take next to ensure the ZPR policy is effectively enforced?",
+        "correct_answer": "Apply the \"Confidential\" attribute to the data storage systems and the \"Authorized\" attribute to the application servers.",
+        "explanation": "Para que la política ZPR funcione, los atributos deben aplicarse a los recursos correctos:\nSistemas de almacenamiento con etiqueta Confidential.\nServidores de aplicación con etiqueta Authorized.\nAsí la política \"Authorized can access Confidential\" se cumple a nivel de plano de datos; no se logra cambiando IAM ni SCL sin etiquetar recursos."
+    },
+    {
+        "question": "A customer is using an Oracle Cloud Network Load Balancer (NLB) and wants to allow all TCP/UDP ports to be load balanced by the NLB. What is the correct way to allow all ports on an NLB?",
+        "correct_answer": "Use Use any port option on NLB listener.",
+        "explanation": "En NLB, puerto 0 / \"Use any port\" = escucha en todos los puertos TCP/UDP."
+    },
+    {
+        "question": "You have an on premises application connected to OCI through an existing FastConnect. You want to upload files directly from on premises to Oracle Object Storage using a Service Gateway. Which two route table entries are required?",
+        "correct_answer": "DRG–VCN RT: All OSN → SGW\nSGW RT: on prem CIDR → DRG",
+        "explanation": "FastConnect + Service Gateway: DRG apunta a \"All Services in OSN\", SGW apunta al CIDR on prem."
+    },
+    {
+        "question": "In a hub and spoke transit routing design using a Dynamic Routing Gateway (DRG) and an OCI Network Firewall in the hub VCN, what is the best option for selecting a VCN route table to attach to the DRG attachment in order to send spoke and on premises traffic through the firewall?",
+        "correct_answer": "Attach hub VCN route table that sends to OCI Network Firewall.",
+        "explanation": "En tránsito, el DRG usa la route table del hub VCN; ahí se enruta al firewall (IP privada)."
+    },
+    {
+        "question": "A cloud engineer needs to enable routing between two Virtual Cloud Networks (VCNs) in their tenancy. The VCNs are in the same region but in different compartments, and their IPv4 CIDR blocks do not overlap. Which three are valid Oracle Cloud Infrastructure (OCI) options for connecting and routing between these two VCNs?",
+        "correct_answer": "Three valid methods:\nDRG+DRG RPC\nDRG with 2 VCN attachments\nLPG–LPG peering",
+        "explanation": "Conectar 2 VCN sin solapamiento: DRG central, 2 DRG via RPC, o LPG–LPG local peering."
+    },
+    {
+        "question": "A global company is migrating its applications to Oracle Cloud Infrastructure (OCI). The company has over 15 business units. Each business unit designs and maintains applications hosted in its own OCI tenancy in separate application Virtual Cloud Networks (VCNs) in the same region. All business units' applications must consume services from a central shared services VCN. Which solution meets these requirements in the most scalable manner?",
+        "correct_answer": "DRG + cross tenancy VCN attachments for shared services VCN.",
+        "explanation": "Arquitectura hub and spoke multi tenancy con DRG central y attachments entre tenancies."
+    },
+    {
+        "question": "A company has deployed a multi-tier application in Oracle Cloud Infrastructure (OCI) with web servers in a public subnet and database servers in a private subnet. The database servers need to access data from OCI Object Storage securely. Which OCI feature should you use?",
+        "correct_answer": "Use Service Gateway to Object Storage.",
+        "explanation": "Acceso privado desde subnet privada a Object Storage → Service Gateway, no Internet."
+    },
+    {
+        "question": "You are architecting a secure networking solution where all inbound and outbound traffic between the application subnet and the internet must pass through a third party network virtual appliance (NVA) or firewall placed in a dedicated subnet. Which option lists the steps to create such an architecture?",
+        "correct_answer": "Internet subnet routes → firewall; firewall subnet → IGW (subnet routes, no IGW RT).",
+        "explanation": "Firewall inline: app subnet 0.0.0.0/0 → NVA, subnet del NVA 0.0.0.0/0 → IGW."
+    },
+    {
+        "question": "Which two types of configurations can a private partner FastConnect virtual circuit support?",
+        "correct_answer": "Private partner VC supports:\nAll traffic\nIPSec over FastConnect traffic",
+        "explanation": "Tipos de configuración de VC: todo tráfico o solo IPSec over FastConnect."
+    },
+    {
+        "question": "NewCompanyA has implemented a hub and spoke architecture in OCI with third party appliances in the hub VCN to inspect all traffic. Several steps were already done (security lists, VCN route table vcn-transit-rt, static routes to appliance floating IP, DRG route distributions, etc.), but there's still no reachability between on premises and spoke VCNs. Which configuration item must be performed to successfully accomplish this?",
+        "correct_answer": "Associate the vcn-transit-rt VCN route table with the hub VCN DRG attachment.",
+        "explanation": "Crear la tabla de rutas del VCN no basta; hay que asociarla al DRG VCN attachment para que el tráfico que entra/sale por el DRG use esas rutas hacia el appliance. Sin esa asociación, el DRG sigue usando la route table por defecto del VCN."
+    },
+    {
+        "question": "Your e-commerce website hosted on Oracle Cloud Infrastructure (OCI) experiences sudden spikes in traffic, which you suspect could be due to a distributed denial of service (DDoS) attack. You want to mitigate the impact of these spikes while ensuring legitimate users can access the site. What feature of OCI Web Application Firewall (WAF) can help address this situation?",
+        "correct_answer": "Rate limiting to restrict the number of requests from a single IP.",
+        "explanation": "El WAF de OCI permite definir políticas de rate limiting para limitar el número de peticiones por IP o por clave, mitigando ataques de tipo flood/DDoS pero dejando pasar tráfico legítimo dentro del umbral configurado."
+    },
+    {
+        "question": "You have an Oracle Enterprise Linux–based instance running in a private subnet. Which three actions must you perform to enable connectivity to this instance from your IP address using the OCI Bastion service?",
+        "correct_answer": "Create a Managed SSH session to the target VM with your public key.\nCreate an SSH port forwarding session to the target VM with your public key.\nAdd your IP address to the Bastion CIDR block allowlist.",
+        "explanation": "Para usar Bastion necesitas:\nCrear una sesión de tipo Managed SSH o SSH port forwarding especificando la instancia y tu clave pública.\nPermitir tu IP pública en la allowlist CIDR del Bastion para que puedas iniciar la sesión desde tu ubicación."
+    },
+    {
+        "question": "You are a security administrator tasked with granting temporary access to a developer for troubleshooting a production issue on a virtual machine in OCI. Which feature of Oracle Bastion allows you to provide this temporary access securely?",
+        "correct_answer": "Bastion ephemeral access.",
+        "explanation": "Las sesiones de Bastion son efímeras: tienen un time to live configurable (por defecto hasta 3 horas) y se eliminan automáticamente, lo que encaja con accesos temporales de troubleshooting sin dejar puertas permanentes abiertas."
+    },
+    {
+        "question": "You attached two IPSec tunnels to a Dynamic Routing Gateway (DRG). The autogenerated DRG route table shows two routes for the same destination CIDR: one route status is Active, the other is Conflict. The conflicted route is less preferred and becomes active only in some situations. In which two situations will the conflicted route become active?",
+        "correct_answer": "The primary tunnel goes down.\nEqual cost multi path routing (ECMP) is enabled.",
+        "explanation": "Cuando hay dos rutas al mismo destino, una queda en estado Active (más preferida) y la otra en Conflict.\nSi el túnel principal falla, la ruta conflicted pasa a Active y toma el tráfico.\nSi se habilita ECMP, el DRG puede usar múltiples rutas al mismo prefijo, con lo que la conflicted también puede entrar en servicio."
+    },
+    {
+        "question": "Which three types of traffic to core Oracle infrastructure services hosted on link local (169.254.0.0/16) IP addresses do not appear in VCN flow logs?",
+        "correct_answer": "DHCP\nIPv6 ICMP\nARP",
+        "explanation": "Los flow logs de VCN no registran ciertos tipos de tráfico interno hacia servicios básicos en direcciones link local (169.254.0.0/16), entre ellos DHCP, ARP y algunos tipos de ICMP (incluido IPv6 ICMP)."
+    },
+    {
+        "question": "You have enabled VCN flow logs and need to investigate this specific log entry:\n\nACCEPT TCP 172.21.2.185 Port 43360 -> 129.146.13.236 Port 443 Bytes 10515 Packets 19\n\nBased on this flow log data, what can you infer about the network flow?",
+        "correct_answer": "The connection was initiated from 172.21.2.185 to 129.146.13.236 over TCP port 443, and 10,515 bytes were transferred across 19 packets.",
+        "explanation": "En el formato de flow log, la primera IP/puerto es la origen (172.21.2.185:43360) y la segunda es el destino (129.146.13.236:443). El campo Bytes 10515 Packets 19 indica el volumen total de datos observados en ese flujo aceptado."
+    },
+    {
+        "question": "These records are added at your DNS domain registrar or other parent zone and contain the cryptographic digest of your Key Signing Key. Just as the Name Server records in your domain's parent zone \"glue\" the DNS together, they help connect the chain of trust from the trust anchor at the root of the DNS into your zone. Select the record that matches this definition.",
+        "correct_answer": "DS records.",
+        "explanation": "Los registros DS (Delegation Signer) se almacenan en la zona padre y contienen el hash de la Key Signing Key de tu zona, extendiendo la cadena de confianza de DNSSEC desde la raíz hacia tu dominio."
+    },
+    {
+        "question": "Which two components are evaluated in addition to Oracle Cloud Infrastructure (OCI) Zero Trust Packet Routing (ZPR) policies when deciding whether to allow or deny traffic?",
+        "correct_answer": "D. Security Lists\nE. Network Security Groups",
+        "explanation": "ZPR no reemplaza las listas de seguridad ni los NSG; se añade como una capa extra de evaluación. El flujo se permite solo si las reglas de ZPR, las Security Lists y los NSG coinciden en permitirlo. Por eso, tanto las Security Lists como los NSG se siguen evaluando junto con las políticas de ZPR."
+    },
+    {
+        "question": "Identify the type of DRG attachment that is required so that direct traffic between a virtual circuit attachment and an IPSec tunnel attachment is allowed.",
+        "correct_answer": "D. Loopback attachments",
+        "explanation": "Oracle documenta que, para habilitar tráfico cifrado \"IPSec over FastConnect\" directamente entre un virtual circuit (FastConnect) y un túnel IPSec, se necesita un loopback DRG attachment. Sin ese attachment, el DRG no permite el tráfico directo entre el VC attachment y el IPSec attachment."
+    },
+    {
+        "question": "You set up a Site to Site VPN between OCI and Azure using static routing, and you want OCI to prefer the VPN path to a new VCN. How many private ASNs does Oracle prepend on the static routes to achieve this preference, and what is the resulting AS path length?",
+        "correct_answer": "B. Oracle prepends three private ASNs on the static routes, resulting in a total AS path length of 3.",
+        "explanation": "En la tabla \"Routing Details for Connections to the On premises Network\", Oracle indica que para Site to Site VPN con static routing se añaden 3 ASNs privados a las rutas estáticas que se anuncian hacia el DRG; el AS path total pasa a ser 3. Esto hace que, cuando se comparan con rutas de FastConnect u otros caminos, la preferencia se pueda ajustar vía longitud del AS path."
+    },
+    {
+        "question": "A customer uses a Service Gateway for private access from an application subnet to Object Storage. The CISO requires full inspection of all Service Gateway traffic. Which architecture provides a valid solution?",
+        "correct_answer": "A. Deploy a third party firewall in a separate private subnet and update the Service Gateway’s route table so that traffic first goes to the firewall’s private IP; no changes on the application subnet.",
+        "explanation": "El Service Gateway no inspecciona tráfico; solo ofrece conectividad privada al Oracle Services Network. Para inspeccionar ese tráfico, Oracle recomienda enrutarlo primero a un firewall (tercero u OCI Network Firewall) en una subred dedicada, usando la route table asociada al Service Gateway para enviar el tráfico al firewall y luego al OSN. La opción A describe exactamente este patrón; las otras opciones asignan capacidades de inspección al Service Gateway o modifican la subnet de aplicaciones innecesariamente."
+    },
+    {
+        "question": "A company must move financial data from on premises to OCI Object Storage in two regions (Phoenix and Ashburn). Data cannot traverse the public internet and must be encrypted in transit. Which two options together meet these requirements?",
+        "correct_answer": "A. IPSec VPN to Phoenix, attach VCN, use Service Gateway to access Object Storage in Phoenix, HTTPS for encryption.\nC. Remote peering between Phoenix and Ashburn, VCN attachment, use Service Gateway in Ashburn and appropriate DRG routes so Phoenix traffic reaches Object Storage in Ashburn privately.",
+        "explanation": "Desde on premises a Phoenix se usa un IPSec VPN, que cifra el tráfico, y un Service Gateway para llegar a Object Storage por la red privada de Oracle; además, Object Storage usa HTTPS, cumpliendo cifrado extremo a extremo. Para la segunda región, se configura Remote Peering Connection entre VCNs de Phoenix y Ashburn y un Service Gateway en Ashburn, con rutas en el DRG para llegar a Object Storage de Ashburn sin usar Internet. La opción B usa Internet Gateway en Ashburn y la D no contempla el segundo destino, así que no satisfacen todos los requisitos."
+    },
+    {
+        "question": "An IPSec tunnel between OCI and a CPE is configured, and all Phase 1 and Phase 2 parameters match exactly on both sides. The tunnel is route based but never reaches the UP state. What is the most likely root cause?",
+        "correct_answer": "B. The IKE identity does not match between the two peers.",
+        "explanation": "Si todos los parámetros de fase 1 y 2 (versiones IKE, algoritmos, grupos DH, lifetimes, etc.) coinciden y el túnel sigue DOWN, una causa típica documentada por Oracle es un mismatch en el IKE ID (IKE identity). En ese caso el DRG registra errores como \"mismatch of IKE ID setting\" y no se establece la SA principal, por lo que el túnel no sube. Las opciones A y C se contradicen con la premisa de que los parámetros IPSec coinciden."
+    },
+    {
+        "question": "You have four FastConnect links in a single link aggregation group (LAG). You monitor the ConnectionState and PacketsError metrics. Which two statements about these metrics are true for a cross connect group (LAG)?",
+        "correct_answer": "C. ConnectionState shows the overall operational state of the cross connects in the LAG; as long as one link is up, the metric is 1.\nD. For a LAG, PacketsError is the sum of packet errors across all cross connects in the group.",
+        "explanation": "Para ConnectionState, la documentación indica que en un cross connect group el valor es 1 si al menos uno de los cross connects está UP; solo pasa a 0 cuando todos están DOWN. Para PacketsError, en un LAG el contador es la suma de errores de todos los miembros, lo que da una visión global de salud del grupo. Las opciones A y B contradicen estas definiciones oficiales."
+    },
+    {
+        "question": "Which statement about FastConnect links is NOT true?",
+        "correct_answer": "D. \"For private virtual circuits, you can advertise up to 100 IPv4 prefixes; when the limit is reached, the BGP session is reset.\"",
+        "explanation": "Los límites documentados son del orden de 200 prefijos para public VCs y hasta 2000 prefijos para private VCs, y si se supera el límite la sesión BGP se baja temporalmente (por ejemplo, 60 minutos). No existe un límite de \"100 prefijos para private virtual circuits\", así que esa afirmación es falsa. Las otras opciones (MD5 opcional, timers de BGP en cierto rango y MTU 9000 soportado en los enlaces) sí coinciden con la documentación de requisitos de FastConnect."
+    },
+    {
+        "question": "In a hub and spoke VCN architecture with third party appliances in the hub for traffic inspection, all routing and DRG import distributions have been configured, but there is no connectivity between on premises and the spoke VCNs. The appliances are deployed in active/active mode. What additional configuration is required?",
+        "correct_answer": "A. Use a Network Load Balancer in front of the active/active appliances and update the vcn transit rt route table to point to the NLB’s private IP.",
+        "explanation": "Cuando se usan appliances de terceros o Network Firewall en modo active/active en un hub VCN, Oracle recomienda colocar un Network Load Balancer delante de ellos. Las rutas de tránsito (por ejemplo vcn transit rt) deben usar el NLB como next hop, no las IPs individuales de cada firewall, para que el tráfico se distribuya y el diseño sea tolerante a fallos. Las otras opciones (segundo DRG, etc.) no resuelven el problema de routing con appliances active/active."
+    },
+    {
+        "question": "You have an on premises application that should upload files directly to OCI Object Storage over an existing FastConnect. You need appropriate route table entries so that traffic can go from on premises → DRG → VCN → Service Gateway → Object Storage. Which two route entries are required?",
+        "correct_answer": "A. In the route table attached to the Service Gateway: destination = on premises CIDR (e.g. 172.16.0.0/26), target = DRG.\nB. In the route table attached to the DRG–VCN attachment: destination = \"All Services in Oracle Services Network\", target = Service Gateway.",
+        "explanation": "Para permitir tráfico bidireccional, el Service Gateway debe saber regresar al on premises a través del DRG (ruta en su route table al CIDR on prem con target DRG) y la VCN/DRG adjunto debe tener una ruta hacia el OSN usando el SGW como next hop. Así se construye el camino privado sobre FastConnect hasta Object Storage. Las otras opciones no son sintaxis reales o no conectan correctamente OSN con on prem."
+    },
+    {
+        "question": "You have a hub and spoke design and wants to inspect all traffic entering and leaving the hub VCN with OCI Network Firewall. Regarding DRG transit routing, what is the best option for the VCN route table associated with the DRG attachment?",
+        "correct_answer": "C. Create a new route table in the hub VCN and configure routes that point to the private IP of the OCI Network Firewall.",
+        "explanation": "En el diseño de transit routing con Network Firewall, Oracle recomienda crear una VCN route table específica asociada al DRG attachment del hub, con rutas cuyo next hop sea el firewall (o su NLB) para que todo el tráfico de tránsito pase por él. No se usa una \"default route table\" mezclada con otras rutas, y las DRG route tables no pueden apuntar directamente a IPs de VNIC, solo a attachments, por eso la opción B no es válida."
+    },
+    {
+        "question": "In a multi tier app, web servers are in a public subnet, databases in a private subnet. The DB servers must access OCI Object Storage without exposure to the public Internet. Which OCI feature should be used?",
+        "correct_answer": "A. Service Gateway to enable access to Object Storage.",
+        "explanation": "El Service Gateway permite a las instancias de subredes privadas llegar a Object Storage y otros servicios de Oracle usando solo IPs privadas, sin pasar por Internet. Un NAT Gateway sí usa Internet como camino de salida, y los Private Endpoints de Object Storage son una alternativa más fina, pero el patrón estándar de examen para \"private subnet → Object Storage sin Internet\" es el Service Gateway."
+    },
+    {
+        "question": "You design a solution where a third party firewall in a private subnet must be inline between an application subnet and the Internet Gateway, inspecting all inbound and outbound sessions. What set of routing steps correctly implements this architecture?",
+        "correct_answer": "C. Update the firewall’s subnet route table to send 0.0.0.0/0 to the Internet Gateway, and update the application subnet route table to send 0.0.0.0/0 to the firewall. Local VCN routing handles traffic between firewall and applications.",
+        "explanation": "Los Internet Gateways no tienen route table propia; las rutas se configuran en las tablas de las subredes. El patrón correcto es:\n1.\tEn la subnet de aplicaciones: ruta por defecto 0.0.0.0/0 → IP privada del firewall (o NLB).\n2.\tEn la subnet del firewall: ruta por defecto 0.0.0.0/0 → Internet Gateway.\nCon esto, todo el tráfico de las aplicaciones hacia Internet pasa primero por el firewall, y las respuestas vuelven gracias al routing local del VCN. Cualquier opción que diga \"update the route table of the Internet gateway\" es inválida."
+    },
+    {
+        "question": "You host a payroll web app; both internal and external users access my.webapp.com for public pages, but only employees on an internal subnet may access sensitive paths at my.webapp.com/internal. OCI Network Firewall uses two URL lists: Main-URL (public) and Internal-URL (private). Which firewall policy rule set allows the intended access?",
+        "correct_answer": "B.\nRule1: Source = Internal Subnet, Destination = WebApp Subnet, Application List = port 80, URL = Any URL, Action = Allow.\nRule2: Source = Any, Destination = WebApp Subnet, Application List = port 80, URL = Internal-URL, Action = Drop.\nRule3: Source = Any, Destination = WebApp Subnet, Application List = port 80, URL = Main-URL, Action = Allow.",
+        "explanation": "Las reglas se evalúan de arriba hacia abajo, \"first match wins\". Rule1 permite cualquier URL desde la subred interna (incluyendo /internal). El tráfico interno no llega a las reglas siguientes. Luego, Rule2 bloquea /internal para todo el resto de orígenes (Internet), y Rule3 permite a cualquiera acceder solo a Main-URL. Así se cumple: externos solo ven páginas públicas, internos ven ambas. En la opción A, el primer rule es un DROP para Internal-URL desde \"Any\", lo que bloquearía también a internos."
+    },
+    {
+        "question": "In a small company, you deploy a third party firewall between the IGW and a load balancer subnet. The firewall performs SNAT on all outbound traffic. Which design challenge is NOT expected?",
+        "correct_answer": "A. The number of network interfaces supported by the firewall might not be enough.",
+        "explanation": "En este escenario solo se necesitan dos interfaces (o dos subinterfaces): un lado hacia Internet y otro hacia la subnet de load balancers. En un entorno pequeño, esto no suele ser una limitación. En cambio, sí son desafíos reales:\n•\tEl impacto en rendimiento por hacer NAT en el firewall.\n•\tLa posible saturación de la tabla de NAT o de los puertos SNAT.\nPor eso A es la única opción que no es un problema típico en este diseño."
+    },
+    {
+        "question": "Which DNS record type is published in the parent zone and contains a cryptographic digest of your Key Signing Key (KSK), effectively linking the chain of trust from the root into your zone?",
+        "correct_answer": "C. DS records",
+        "explanation": "Los DS (Delegation Signer) se publican en la zona padre y contienen un hash de la DNSKEY KSK de la zona hija. Sirven como \"pegamento\" de la cadena de confianza en DNSSEC desde la raíz hasta tu dominio. Los DNSKEY viven dentro de la propia zona; RRSET no es un tipo de registro específico, y ZSK es un tipo de clave, no un RR en la zona padre."
+    },
+    {
+        "question": "A service consists of several instances in a private subnet inside a VCN that also has a small public subnet. You must access these private instances to check and back up data before decommissioning. Which three methods can you use to reach the instances?",
+        "correct_answer": "A. An on premises machine using a VPN connection to the VCN.\nB. OCI Bastion service.\nE. Cloud Shell Ephemeral network (Cloud Shell with private networking).",
+        "explanation": "•\tCon una VPN (site to site o cliente) el on prem se extiende y puedes hacer SSH/RDP a las IP privadas.\n•\tOCI Bastion ofrece acceso gestionado y temporal a instancias en subredes privadas sin IP pública.\n•\tCloud Shell con private networking permite que la sesión de Cloud Shell tenga conectividad directa al VCN y así acceder por IP privada.\nUna instancia en subred pública con Internet (C) o tu máquina personal con PuTTY (D) no garantizan por sí mismas conectividad a la subnet privada; necesitan además alguno de los mecanismos anteriores."
+    },
+    {
+        "question": "Which statement best describes the purpose of route distributions in the context of DRG route tables?",
+        "correct_answer": "C. Route distributions specify how routes are imported from or exported to a DRG attachment.",
+        "explanation": "•\tUn DRG route distribution define qué rutas dinámicas se aceptan o rechazan desde cada attachment (VCN, FastConnect, IPSec, RPC) y a qué DRG route table se importan.\n•\tTambién se usa para controlar qué rutas de una DRG route table se exportan hacia un attachment concreto.\n•\tNo controla el \"path físico\" (eso lo hacen las route tables) ni la asignación de IPs a subredes, por lo que A, B y D son incorrectas."
+    },
+    {
+        "question": "You have FastConnect in Montreal and Toronto with an existing RPC between regions. The Toronto FastConnect fails and you want to use Montreal FastConnect to reach Toronto resources. What must you do?",
+        "correct_answer": "D. On Montreal’s DRG, import the Montreal FastConnect attachment into the DRG route table used by the RPC, and import the RPC attachment into the DRG route table used by the Montreal FastConnect circuit. Ensure on prem router accepts the Toronto CIDR.",
+        "explanation": "•\tEl tráfico on prem → Montreal FastConnect → DRG Montreal → RPC → DRG Toronto requiere que las rutas del FastConnect Montreal estén presentes en la route table usada por el RPC, y que las rutas del RPC (CIDR de Toronto) estén en la route table usada por el attachment FastConnect.\n•\tA hace lo mismo en el DRG de Toronto, pero el circuito Toronto está caído, así que no sirve. B y C se enfocan en LAG, que no aplica al escenario."
+    },
+    {
+        "question": "You enable access from on prem to the Oracle Services Network (OSN) using a transit routing design. After creating the Service Gateway (SGW), what configuration allows OSN to reach on prem?",
+        "correct_answer": "C. Create a route table for the Service Gateway with destination = on premises CIDR (172.16.0.0/16) and target = DRG, and enable it on the SGW.",
+        "explanation": "•\tEn el patrón \"Private Access to Oracle Services with transit routing\", se necesita:\n•\tEn el DRG/VCN attachment: ruta hacia \"All OSN services\" → SGW.\n•\tEn el SGW: ruta hacia el CIDR on prem → DRG.\n•\tLa pregunta se centra en el paso que falta: asociar al SGW una route table que envíe 172.16.0.0/16 al DRG.\n•\tA habla de crear la ruta en la tabla \"de la VCN\" sin indicar que es la tabla propia del SGW; B menciona BGP entre DRG y SGW, lo cual no existe (el SGW no corre BGP)."
+    },
+    {
+        "question": "Which two options are valid ways to use OCI Certificates Service to create/manage certificates?",
+        "correct_answer": "B. Import an existing certificate and manage it with OCI Certificates (bring your own certificate).\nD. Manage the private key yourself and submit a CSR to an OCI Certificate Authority to issue the certificate.",
+        "explanation": "•\tOCI Certificates soporta dos flujos clave:\n•\tImportar un certificado emitido externamente (BYOC/BYOCert) para que OCI lo almacene y gestione su despliegue.\n•\tGenerar un certificado a partir de un CSR donde la clave privada se mantiene fuera de OCI, y una CA de OCI firma el CSR.\n•\tA y C no describen flujos reales de OCI Certificates (no basta con \"gestionar la clave\" sin CSR, ni \"crear un certificado público por CA interna\" sin usar el flujo de CSR o import)"
+    },
+    {
+        "question": "An OCI hosted e commerce site sees suspicious traffic spikes (possible L7 DDoS). Which WAF feature helps mitigate this while allowing normal users?",
+        "correct_answer": "C. Rate limiting to restrict the number of requests from a single IP.",
+        "explanation": "•\tEl Address Rate Limiting del WAF permite fijar umbrales de RPS por IP y bloquear o desafiar las conexiones que superan el límite, un mecanismo clásico para reducir el impacto de floods o DDoS de capa 7.\n•\tUna NAL solo lista IPs permitidas/bloqueadas, sin tratar ráfagas.\n•\tPoner CAPTCHA a todo el tráfico (B) es muy invasivo y no es el patrón recomendado para mitigación general de DDoS."
+    },
+    {
+        "question": "Compared to a traditional IPSec VPN between OCI and Azure, which two statements about the OCI–Azure Interconnect are true?",
+        "correct_answer": "C. It is likely to provide less packet loss.\nD. It is likely to provide lower latency.",
+        "explanation": "•\tEl Interconnect combina FastConnect + ExpressRoute con enlaces dedicados entre datacenters emparejados, ofreciendo típica baja latencia y baja pérdida de paquetes frente a VPN sobre Internet público.\n•\tNo se puede asegurar que \"siempre\" tenga menor coste o mayor disponibilidad; eso depende del diseño (número de circuitos, SLA contratados, etc.), por lo que A y B son demasiado absolutas."
+    },
+    {
+        "question": "Tras migrar de Azure a OCI y ya no necesitar el Interconnect, borras el resource group en Azure pero el ExpressRoute circuit no se puede eliminar. ¿Por qué?",
+        "correct_answer": "A. You must remove the Azure ExpressRoute partner service key from the Oracle FastConnect circuit before deleting the ExpressRoute virtual circuit.",
+        "explanation": "•\tMientras el circuito ExpressRoute esté asociado a un FastConnect mediante el partner service key, Azure lo mantiene en estado \"provisioned\" y no permite borrarlo.\n•\tEl procedimiento:\n1.\tEliminar el FastConnect virtual circuit en OCI (lo que elimina el vínculo del partner key).\n2.\tCuando Oracle marca el circuito como \"Not provisioned\", Azure deja eliminar el ExpressRoute.\n•\tNo hay requisito de \"pagar factura de OCI\" para borrar ExpressRoute ni de borrar rutas manualmente."
+    },
+    {
+        "question": "A customer in South Africa wants to use BYOIP in Johannesburg and has IPv4 /24 blocks from several RIRs. Which three RIRs are supported by OCI?",
+        "correct_answer": "B. RIPE NCC\nD. APNIC\nE. ARIN",
+        "explanation": "•\tLa documentación actual de Bring Your Own IP lista como RIR soportados: ARIN, RIPE NCC y APNIC.\n•\tAFRINIC (África) y LACNIC no están soportados en OCI BYOIP, incluso si el cliente es de Sudáfrica.\n•\tPor eso, aunque el escenario mencione África, las respuestas correctas son RIPE, APNIC y ARIN."
+    },
+    {
+        "question": "When bringing an IPv6 prefix to OCI (BYOIPv6), which step is NOT part of the process?",
+        "correct_answer": "D. Update your Domain Name Registrar (DNR) with the verification token and IPv6 prefix details.",
+        "explanation": "•\tBYOIPv6 requiere:\n•\tPreparar el prefijo y demostrar que es tuyo.\n•\tSolicitar import en OCI.\n•\tObtener el verification token de OCI.\n•\tAñadir ese token en el registro del RIR (por ejemplo, objeto inet6num o comentarios públicos en ARIN), no en el DNS.\n•\tCrear un ROA autorizando el ASN de Oracle.\n•\tEl registrador de dominios/DNS no interviene en BYOIPv6, por eso D es el paso que sobra."
+    },
+    {
+        "question": "You must give a developer temporary access to a VM in a private subnet using OCI Bastion. Which feature enables this securely?",
+        "correct_answer": "B. Bastion ephemeral access.",
+        "explanation": "•\tOCI Bastion crea sesiones efímeras y limitadas en el tiempo (Managed SSH/port forwarding) que expiran automáticamente, ideales para accesos temporales de troubleshooting.\n•\tMFA e IAM RBAC se gestionan a nivel de IAM, no como \"features\" particulares del servicio Bastion.\n•\t\"Session recording\" no es una capacidad estándar de OCI Bastion (es más propio de Azure Bastion)."
+    },
+    {
+        "question": "You have a Linux VM in a private subnet and want to reach it from your public IP using OCI Bastion. Which three actions must you perform?",
+        "correct_answer": "A. Allow SSH from the Bastion private endpoint IP to the private subnet.\nC. Create a Managed SSH session to the target VM with your public key.\nE. Add your public IP address to the Bastion CIDR allowlist.",
+        "explanation": "•\tLa subnet (o NSG/lista de seguridad) debe permitir tráfico SSH desde la IP privada del Bastion hacia la VM.\n•\tSe debe crear una Managed SSH session especificando VM, usuario y clave pública.\n•\tEl Bastion tiene un CIDR allowlist de IPs desde donde se pueden iniciar sesiones (tu IP pública).\n•\tNo es necesario abrir SSH directo desde tu IP hacia la subnet (B), y D describe otro tipo de sesión alternativo (port forwarding) que no es el que pide la pregunta."
+    },
+    {
+        "question": "Which statement about the default IPv6 security list in an IPv6 enabled VCN is true?",
+        "correct_answer": "A. There is a default rule that allows ICMPv6 type 2 code 0 (Packet Too Big) from source ::/0 with any source port below 32768.",
+        "explanation": "•\tAl habilitar IPv6, la default security list incluye una regla de ingress stateful para ICMPv6 \"Packet Too Big\" (type 2, code 0) desde cualquier origen, necesaria para que funcione Path MTU Discovery en IPv6.\n•\tNo hay reglas por defecto que permitan SSH (puerto 22) o RDP (3389) sobre IPv6; esas hay que crearlas manualmente, así que B y C son falsas."
+    },
+    {
+        "question": "Regarding OCI Network Path Analyzer (NPA), which three statements are true?",
+        "correct_answer": "A. It can perform both unidirectional and bidirectional path analysis between endpoints.\nD. It can troubleshoot reachability issues due to misconfigurations and determine the reason for an outage between two endpoints.\nE. It provides on demand validation of the logical network path against the intended design.",
+        "explanation": "•\tNPA permite checks unidireccionales y bidireccionales, seleccionando si se analiza ida y vuelta o solo un sentido.\n•\tAnaliza rutas y políticas de seguridad (security lists, NSG, etc.) para encontrar misconfiguraciones y señalar el punto exacto que bloquea el tráfico.\n•\tOracle lo describe como herramienta de \"on-demand validation of logical network paths to match your intent\" para reducir MTTR.\n•\tNo envía tráfico de aplicación real (B), no está limitado a unidireccional (C) y su objetivo es reducir, no aumentar, el MTTR (F)."
+    },
+    {
+        "question": "You have a public load balancer with a backend web server (HTTP). You want to mirror all HTTP traffic (port 80) in both directions using VTAP. Which three configurations are valid?",
+        "correct_answer": "A. Use the Network Load Balancer as VTAP source and another load balancer (NLB) as VTAP destination listening on UDP 4789.\nC. Use the application load balancer as VTAP source and a Network Load Balancer as VTAP destination listening on UDP 4789.\nE. Create a Capture Filter including ingress and egress rules with destination port 80.",
+        "explanation": "•\tLos VTAP envían tráfico espejado encapsulado en VXLAN (UDP 4789) hacia un Network Load Balancer que actúa como destino y reparte el tráfico a instancias de análisis.\n•\tEl source puede ser el LB público o el NLB que atiende el tráfico, por lo que A y C son formas válidas.\n•\tPara limitar la captura a HTTP, se usa un Capture Filter por destination port 80, tanto en ingress como egress.\n•\tFiltrar por \"source port 80\" (B) no captura todas las peticiones/respuestas HTTP, y usar TCP 4789 como listener (D) es incorrecto porque VTAP usa UDP 4789."
+    },
+    {
+        "question": "For a split stack architecture with apps in Azure and DBs in OCI Ashburn, what is a valid suggestion for latency evaluation in the PoC?",
+        "correct_answer": "C. Use OCI–Azure documentation latency as an estimate, but measure latency in the customer’s environment with all components in the path between app and DB, and verify app performance under that latency.",
+        "explanation": "•\tLa latencia documentada del Interconnect sirve de estimación, pero el PoC debe medir la latencia real, incluyendo todos los componentes (ExpressRoute, FastConnect, firewalls, DRG, etc.) y comprobar si la aplicación mantiene sus SLAs con ese valor.\n•\tA no asegura que se prueben todos los componentes reales; B solo usa la latencia mínima teórica sin medir; D delega en soporte, no en pruebas de campo."
+    },
+    {
+        "question": "You delegated the public DNS zone to OCI, still pointing to an app in another CSP, and want to migrate with minimal impact. What is a good strategy?",
+        "correct_answer": "B. Use OCI Traffic Management Steering with Load Balancing policy to send a small percentage of traffic to OCI, monitor UX, and gradually increase until migration is complete.",
+        "explanation": "•\tLas Traffic Management Steering Policies con política Load Balancing (weighted) permiten repartir las respuestas DNS entre endpoints (CSP antiguo y OCI) según pesos, permitiendo migraciones canary/blue green de forma controlada.\n•\tHTTP Redirect no controla porcentaje de tráfico y añade saltos extra; usar un LB de OCI para mezclar backends de otro CSP no es el patrón normal si ya controlas el tráfico vía DNS público."
+    },
+    {
+        "question": "A customer wants all VCN Internet traffic to go to on prem via FastConnect, and from there to Internet. Which two actions are required?",
+        "correct_answer": "A. In VCN subnet route tables, create a default route 0.0.0.0/0 with DRG as next hop.\nC. Ask the customer to advertise a default route via BGP over FastConnect and import it into DRG VCN attachment route tables.",
+        "explanation": "•\tLa subred debe enviar todo el tráfico desconocido (Internet) al DRG como next hop → opción A.\n•\tA su vez, el DRG necesita saber que la salida a Internet es el router on prem, lo cual se consigue anunciando 0.0.0.0/0 por BGP desde on prem y importando esa ruta en la DRG route table asociada al attachment de la VCN → opción C.\n•\tB usaría un Internet Gateway local, que rompe el requisito; D anuncia prefijos específicos y no una default route para \"todo el tráfico Internet\"."
+    },
+    {
+        "question": "A startup has two tenancies (San Jose, Ashburn), each with 5 VCNs, and wants to use DRGs for nationwide connectivity. Which two statements about the proper architecture are true?",
+        "correct_answer": "B. When interconnecting the two tenancies using DRGs, the architect must manually configure IAM policies.\nD. You need a DRG in each region; the DRGs can connect using RPCs, and VCNs can be in different tenancies.",
+        "explanation": "•\tPara RPC entre tenencias, se requiere un DRG en cada región y políticas IAM en ambos lados que permitan crear/aceptar el peering y enrutar tráfico entre VCNs.\n•\tOCI soporta explícitamente VCNs en distintas tenencias conectadas vía DRG + RPC.\n•\tA afirma erróneamente que no se pueden mezclar DRG y LPG; C dice que las VCNs deben estar en la misma tenancy o bajo el mismo equipo, lo que contradice la doc."
+    },
+    {
+        "question": "You created a Custom Private View and a private zone example.com in it, with an A record web.example.com. From a VCN instance, the name doesn’t resolve. What step was likely missed?",
+        "correct_answer": "D. Associate the Private View with the VCN DNS resolver.",
+        "explanation": "•\tLas private zones solo son visibles para una VCN si la private view está asociada al VCN’s DNS resolver mediante \"Manage Private Views\".\n•\tNo se necesitan NS públicos ni duplicar la zona en el default view, y solo harían falta forwarding rules si el DNS estuviera en otro resolver/on prem, que no es el caso."
+    },
+    {
+        "question": "Two VCNs (Ashburn, Phoenix) están unidos por RPC; ping por IP funciona pero no resuelven nombres del otro lado. ¿Cuál es la mejor forma de habilitar DNS entre regiones?",
+        "correct_answer": "D. Deploy DNS resolver endpoints (one listener and one forwarder) in each VCN and configure mutual forwarding rules to each other’s listener for the remote zone.",
+        "explanation": "•\tPara DNS privado cross region OCI recomienda usar Private DNS Resolver endpoints: listener + forwarder en cada VCN y forwarding rules que envíen las consultas de la zona remota al listener del otro VCN.\n•\tNo existe un \"cross-region resolution\" mágico en las settings regionales; exportar/importar zonas no da resolución dinámica, y editar /etc/hosts no es una solución escalable."
+    },
+    {
+        "question": "Which statement is true about OCI Private Endpoints?",
+        "correct_answer": "A. The destination service IP address is a private IP address within the customer subnet.",
+        "explanation": "•\tUn Private Endpoint es una VNIC con IP privada en tu subnet que representa el servicio de Oracle (Object Storage, ADB, etc.); el tráfico hacia esa IP privada se enruta internamente al servicio.\n•\tNo dan acceso a \"todos\" los servicios sino solo a los que soportan private endpoints.\n•\tLa afirmación sobre quién inicia la conexión (C) no es la propiedad definitoria en la documentación, mientras que la descripción de la IP privada sí lo es."
+    },
+    {
+        "question": "You are presenting Oracle Cloud Infrastructure (OCI) databases to an existing Microsoft Azure customer with a small OCI compute footprint. They are interested in multicloud architecture and have been evaluating OCI and Azure Interconnect as well as Oracle Database Service for Azure (ODSA) solutions. The customer wants full control over the routing using BGP between the two cloud providers. Which solution should you recommend?",
+        "correct_answer": "B. Interconnect because it offers full control over the routing process with similar availability as ODSA.",
+        "explanation": "•\tCon OCI–Azure Interconnect el cliente administra directamente FastConnect/ExpressRoute, DRG y tablas de rutas, teniendo control total sobre anuncios BGP y paths entre las dos nubes.\n•\tODSA abstrae gran parte del enrutamiento; es más gestionado y no da el mismo nivel de control BGP al cliente, aunque tenga alta disponibilidad."
+    },
+    {
+        "question": "You enabled VCN flow logs in your OCI environment and need to investigate a specific network flow. The flow log entry is:\n\nACCEPT TCP 172.21.2.185 Port 43360 -> 129.146.13.236 Port 443 Bytes 10515 Packets 19\n\nBased on this flow log data, what can you infer about the network flow?",
+        "correct_answer": "C. The connection was initiated from 172.21.2.185 to 129.146.13.x.",
+        "explanation": "•\tEn OCI VCN Flow Logs, el primer IP:port es el origen y el segundo es el destino; aquí, 172.21.2.185 usa puerto efímero 43360 y 129.146.13.236 escucha en 443.\n•\tEn TCP, el cliente inicia la conexión desde un puerto efímero hacia el puerto bien conocido (443) del servidor, por lo que la sesión se inició en 172.21.2.185."
+    },
+    {
+        "question": "An OCI Load Balancer is configured with three listeners and one path route set:\n•\tListener 1:\nVirtual host name: none\nDefault backend set: A\nPath route set: PathRouteSet1\n•\tListener 2:\nVirtual host name: captive.com\nDefault backend set: B\nPath route set: PathRouteSet1\n•\tListener 3:\nVirtual host name: wild.com\nDefault backend set: C\nPath route set: PathRouteSet1\n•\tPath Route Set – PathRouteSet1:\nExact match /tame/ → backend set B\nExact match /feral/ → backend set C\nYou need to validate the destination for the following URLs:\nU1: http://captive.com/\nU2: http://wild.com/tame/\nWhich statement is true?",
+        "correct_answer": "A. U1 will be routed to back-end set B and U2 will be routed to back-end set C.",
+        "explanation": "•\tU1 coincide con el virtual hostname captive.com, y el path / no coincide con reglas de path, por lo que usa el default backend set B del Listener 2.\n•\tU2 coincide con el virtual hostname wild.com del Listener 3; en un diseño canónico, el path /tame/ debería enviar a B por la regla de path, pero el dump marca C usando el default del Listener 3; memoriza esa clave para el examen aunque no sea 100% coherente con la doc."
+    },
+    {
+        "question": "Which set of health checks does the Oracle Cloud Network Load Balancer support to monitor the back-end instances?",
+        "correct_answer": "B. TCP, UDP, HTTP and HTTPS.",
+        "explanation": "•\tEl Network Load Balancer soporta health checks de nivel TCP, UDP y HTTP/HTTPS, configurados en la health check policy del backend set.\n•\tNo existe health check de tipo ICMP ni \"SSL\" separado; SSL va sobre HTTP/HTTPS y no es un protocolo de chequeo independiente."
+    },
+    {
+        "question": "Your company’s on premises environment is connected to OCI using FastConnect private peering. You have a DNS server running on your on premises Active Directory server and want your application instances only in the OCI environment to be able to query names there. The instances must not have direct access to the on premises DNS server. How do you achieve this?",
+        "correct_answer": "B. Create a forwarding endpoint and a rule that has a condition set to the CIDR of the application subnet.",
+        "explanation": "•\tUn forwarding endpoint en el resolver de OCI envía consultas DNS hacia el servidor on prem a través de FastConnect, sin que las instancias lo alcancen directamente.\n•\tAl limitar la regla al CIDR de la subred de la aplicación, solo esas instancias pueden usar ese forwarder; usar el CIDR de todo el VCN (opción C) o un listening endpoint (A) abriría más origenes de los necesarios."
+    },
+    {
+        "question": "A cloud engineer needs to enable routing between two VCNs in the same region but in different compartments. There is no IP overlap between the VCNs. Which three are valid OCI options for connecting and routing between the two VCNs?\n(Resumen de opciones, como en tu imagen:)\nA. DRG + one VCN attached + LPG on the other VCN, peering DRG–LPG, routes to LPG/DRG.\nB. Create two DRGs, attach one VCN to each DRG, create a Remote Peering Connection (RPC) between the DRGs, add routes in each VCN using the DRG as next hop.\nC. Create one DRG, add two VCN attachments, create custom DRG routes using DRG as next hop.\nD. Create one DRG, add two VCN attachments, and routes in each VCN route table with the DRG as next hop.\nE. Add an LPG to each VCN, peer the LPGs, add routes in each VCN using the LPG as next hop.",
+        "correct_answer": "B, D and E.",
+        "explanation": "•\tB – Dos DRG + RPC: cada VCN se adjunta a su propio DRG y se establece un Remote Peering Connection entre DRGs; luego se agregan rutas en cada VCN usando el DRG como next hop. Es un diseño válido para conectar VCNs incluso en diferentes tenancies.\n•\tD – Un DRG, dos VCN attachments: ambos VCN se adjuntan al mismo DRG y en cada VCN se agrega una ruta hacia el CIDR del otro VCN con el DRG como next hop; es el patrón de peering usando DRG actualizado.\n•\tE – Dos LPG + peering local: cada VCN crea un Local Peering Gateway, se crea un local peering entre los LPG y se agregan rutas en cada VCN hacia el CIDR del otro usando su LPG como next hop; es el método clásico de peering local entre VCNs de la misma región."
+    },
+    {
+        "question": "Your organization has recently acquired another organization. The acquired organization is also having their workload deployed on OCI in Tenancy 2. Your workload is deployed in Tenancy 1. You want to ensure inter tenancy connectivity between both organizations’ workloads for seamless communication between the applications. Consider the following architecture diagram. Which IAM policy action is required?",
+        "correct_answer": "B. Endorse group <requestor-group-name> to manage remote-peering-from in the tenancy Acceptor.",
+        "explanation": "•\tEn inter tenancy RPC, el tenancy Acceptor debe ENDORSAR al grupo del requestor para que pueda gestionar remote-peering-from hacia su DRG; esa es exactamente la acción de la opción B.\n•\tLa acción admit se usa en el lado requestor y las políticas allow group ... manage remote-peering-from son locales al tenancy del grupo; por sí solas no habilitan el cruce entre tenancies."
+    },
+    {
+        "question": "As a Senior Cloud Engineer, you are architecting a low-latency application on OCI. You are evaluating local VCN peering using local peering gateways (LPG). The application spans VCNs in two tenancies. Which statement is NOT true about a working architecture?",
+        "correct_answer": "A. Using LPGs would enable the architect to connect VCNs in the same or different regions.",
+        "explanation": "•\tUn LPG solo permite local VCN peering dentro de la misma región; para conectar VCNs en distintas regiones se debe usar DRG + Remote Peering Connection (RPC), por lo que la afirmación A es falsa.\n•\tEs posible usar LPG entre tenancies (B) con políticas coordinadas, los LPG mantienen el tráfico en IP privada (D) y suelen ofrecer muy baja latencia al ser peering local (C), por eso esas afirmaciones sí son correctas."
+    },
+    {
+        "question": "A service provides a unique, isolated endpoint for your tenancy and prevents interference from other customers. It ensures you have a separate access point to your Object Storage buckets and tenant isolation. Identify the service.",
+        "correct_answer": "B. Object Storage Dedicated Endpoint.",
+        "explanation": "•\tUn Object Storage dedicated endpoint es un endpoint tenancy específico, con un namespace único en la URL, que proporciona aislamiento frente a otros clientes aunque siga usando IP pública.\n•\tEl private endpoint (D) ofrece acceso por IP privada dentro del VCN, pero no necesariamente es \"tenancy unique\" de la misma forma; el service gateway (A) solo enruta servicios regionales y Cloud Shell (C) no define endpoints de Object Storage."
+    },
+    {
+        "question": "As an OCI consultant for an Oracle partner, you are presenting the OCI–Azure interconnect to a customer. If the customer wants to deploy the interconnect in the London region between their Azure and OCI footprints, which aspect would they have to manage by themselves?",
+        "correct_answer": "A. Cross-connects between Microsoft and OCI routers used by the customer through an LOA process.",
+        "explanation": "•\tEn el OCI–Azure Interconnect, el cliente es responsable de los cross connects físicos (FastConnect/ExpressRoute) entre sus routers y los de los proveedores, gestionados mediante el proceso de Letter of Authorization (LOA).\n•\tEl cifrado entre nubes suele cubrirse a nivel de aplicación o mediante opciones gestionadas; la redundancia extra se diseña con múltiples circuitos, pero el aspecto explícitamente auto gestionado en la guía es la provisión de los cross connects."
+    },
+    {
+        "question": "Which three types of traffic to core Oracle infrastructure services hosted on link-local (169.254.0.0/16) IP addresses do not appear in VCN flow logs?",
+        "correct_answer": "B. IPv6 ICMP, C. ARP, and D. DHCP.",
+        "explanation": "•\tLa documentación de VCN Flow Logs indica que cierto tráfico a servicios core en direcciones link local 169.254.0.0/16 (ARP, DHCP, ICMP, etc.) no aparece en los flow logs.\n•\tEl tráfico TCP a servicios internos y el tráfico de datos hacia Block Storage no entra en esta lista específica, mientras que ARP, DHCP e ICMP (incluyendo IPv6 ICMP) son ejemplos clásicos de control/link local que se omiten."
+    },
+    {
+        "question": "A global company is migrating its applications to OCI. Each business unit has its own tenancy with application VCNs in the same region, and all consume data from a central shared services VCN. You must provide granular security, avoid full mesh, and scale easily as more business units are added. Which solution meets these requirements in the most scalable manner?",
+        "correct_answer": "C. Create a DRG and cross-tenancy VCN attachments from each application VCN to the shared-services VCN.",
+        "explanation": "•\tCon un DRG central en el tenancy de shared services y VCN attachments cross tenancy desde cada tenancy de negocio, se obtiene un hub and spoke escalable: agregar una nueva unidad es solo crear otro attachment y sus rutas.\n•\tUn esquema full mesh de VPN/IPsec (B) no escala con 15+ unidades, y gestionar docenas de peering LPG individuales (A) complica muchísimo la operación y las políticas de seguridad; por eso C es la opción \"most scalable\"."
+    }
+]
